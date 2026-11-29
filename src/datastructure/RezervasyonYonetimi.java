@@ -1,22 +1,21 @@
 package datastructure;
 
-import java.util.LinkedList;
 import model.Rezervasyon;
 
 public class RezervasyonYonetimi {
-    private LinkedList<Rezervasyon> liste;
+    private BagliListe<Rezervasyon> liste;
     private int sayac;
 
     public RezervasyonYonetimi() {
-        this.liste = new LinkedList<>();
+        this.liste = new BagliListe<>();
         this.sayac = 0;
     }
 
     public boolean cakismaVarMi(String ekipmanKodu, String tarih, String saatDilimi) {
         Rezervasyon temp;
 
-        for (int i = 0; i < this.liste.size(); i++) {
-            temp = liste.get(i);
+        for (int i = 0; i < this.liste.boyut(); i++) {
+            temp = liste.getir(i);
 
             if (temp.getEkipmanKodu().equals(ekipmanKodu) && temp.getTarih().equals(tarih)
                     && temp.getSaatDilimi().equals(saatDilimi)) {
@@ -37,7 +36,7 @@ public class RezervasyonYonetimi {
         this.sayac++;
         Rezervasyon r = new Rezervasyon(rezervasyonId, ogrenciNo, ekipmanKodu, tarih, saatDilimi);
 
-        this.liste.add(r);
+        this.liste.ekle(r);
 
         return true;
     }
@@ -45,11 +44,11 @@ public class RezervasyonYonetimi {
     public boolean rezervasyonSil(String rezervasyonId) {
         Rezervasyon temp;
 
-        for (int i = 0; i < this.liste.size(); i++) {
-            temp = this.liste.get(i);
+        for (int i = 0; i < this.liste.boyut(); i++) {
+            temp = this.liste.getir(i);
 
             if (temp.getRezervasyonId().equals(rezervasyonId)) {
-                this.liste.remove(i);
+                this.liste.indeksIleSil(i);
                 return true;
             }
         }
@@ -89,8 +88,8 @@ public class RezervasyonYonetimi {
     public boolean ekipmaninRezervasyonuVarMi(String ekipmanKodu) {
         Rezervasyon temp;
 
-        for (int i = 0; i < this.liste.size(); i++) {
-            temp = liste.get(i);
+        for (int i = 0; i < this.liste.boyut(); i++) {
+            temp = liste.getir(i);
 
             if (temp.getEkipmanKodu().equals(ekipmanKodu)) {
                 return true;
@@ -100,15 +99,21 @@ public class RezervasyonYonetimi {
         return false;
     }
 
-    public LinkedList<Rezervasyon> tumRezervasyonlariGetir() {
-        return new LinkedList<>(this.liste);
+    public BagliListe<Rezervasyon> tumRezervasyonlariGetir() {
+        BagliListe<Rezervasyon> kopya = new BagliListe<>();
+
+        for (int i = 0; i < this.liste.boyut(); i++) {
+            kopya.ekle(this.liste.getir(i));
+        }
+
+        return kopya;
     }
 
     public Rezervasyon rezervasyonIdGoreAra(String rezervasyonId) {
         Rezervasyon temp;
 
-        for (int i = 0; i < this.liste.size(); i++) {
-            temp = liste.get(i);
+        for (int i = 0; i < this.liste.boyut(); i++) {
+            temp = liste.getir(i);
 
             if (temp.getRezervasyonId().equals(rezervasyonId)) {
                 return temp;
@@ -118,45 +123,45 @@ public class RezervasyonYonetimi {
         return null;
     }
 
-    public LinkedList<Rezervasyon> ogrenciyeGoreAra(String ogrenciNo) {
-        LinkedList<Rezervasyon> bulunanlar = new LinkedList<>();
+    public BagliListe<Rezervasyon> ogrenciyeGoreAra(String ogrenciNo) {
+        BagliListe<Rezervasyon> bulunanlar = new BagliListe<>();
         Rezervasyon temp;
 
-        for (int i = 0; i < this.liste.size(); i++) {
-            temp = liste.get(i);
+        for (int i = 0; i < this.liste.boyut(); i++) {
+            temp = liste.getir(i);
 
             if (temp.getOgrenciNo().equals(ogrenciNo)) {
-                bulunanlar.add(temp);
+                bulunanlar.ekle(temp);
             }
         }
 
         return bulunanlar;
     }
 
-    public LinkedList<Rezervasyon> ekipmanaGoreAra(String ekipmanKodu) {
-        LinkedList<Rezervasyon> bulunanlar = new LinkedList<>();
+    public BagliListe<Rezervasyon> ekipmanaGoreAra(String ekipmanKodu) {
+        BagliListe<Rezervasyon> bulunanlar = new BagliListe<>();
         Rezervasyon temp;
 
-        for (int i = 0; i < this.liste.size(); i++) {
-            temp = liste.get(i);
+        for (int i = 0; i < this.liste.boyut(); i++) {
+            temp = liste.getir(i);
 
             if (temp.getEkipmanKodu().equals(ekipmanKodu)) {
-                bulunanlar.add(temp);
+                bulunanlar.ekle(temp);
             }
         }
 
         return bulunanlar;
     }
 
-    public LinkedList<Rezervasyon> guneGoreAra(String tarih) {
-        LinkedList<Rezervasyon> bulunanlar = new LinkedList<>();
+    public BagliListe<Rezervasyon> guneGoreAra(String tarih) {
+        BagliListe<Rezervasyon> bulunanlar = new BagliListe<>();
         Rezervasyon temp;
 
-        for (int i = 0; i < this.liste.size(); i++) {
-            temp = liste.get(i);
+        for (int i = 0; i < this.liste.boyut(); i++) {
+            temp = liste.getir(i);
 
             if (temp.getTarih().equals(tarih)) {
-                bulunanlar.add(temp);
+                bulunanlar.ekle(temp);
             }
         }
 
@@ -164,14 +169,14 @@ public class RezervasyonYonetimi {
     }
 
     public void tumRezervasyonlariYazdir() {
-        if (this.liste.size() == 0) {
+        if (this.liste.boyut() == 0) {
             System.out.println("Liste boş");
             return;
         }
 
-        for (int i = 0; i < this.liste.size(); i++) {
+        for (int i = 0; i < this.liste.boyut(); i++) {
             System.out.println("Eleman " + (i + 1));
-            System.out.println(this.liste.get(i));
+            System.out.println(this.liste.getir(i));
         }
     }
 }

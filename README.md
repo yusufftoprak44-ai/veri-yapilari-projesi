@@ -8,6 +8,9 @@
  * - Programlama Dili: Java (https://www.java.com/)
  * - Arayüz Teknolojisi: JavaFX (https://openjfx.io/)
  * 
+ * 📌 ÇALIŞTIRMA:
+ * javac -d bin src/model/*.java src/datastructure/*.java src/main/*.java
+ * java -cp bin main.Main
  * 📌 AÇIKLAMA:
  * Laboratuvar cihazları ve ortak ekipmanlar için kullanım rezervasyonlarını 
  * yöneten bir uygulamadır. Ekipmanların kullanılabilirliği gün ve zaman 
