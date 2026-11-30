@@ -3,6 +3,7 @@ package proje;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -65,31 +66,31 @@ public class LaboratuvarSorgulama {
     }
 
     public static List<Rezervasyon> ekipmanKodunaGoreAra(List<Rezervasyon> rezervasyonlar, String ekipmanKodu) {
-        if (ekipmanKodu == null || ekipmanKodu.trim().isEmpty()) {
+        if (rezervasyonlar == null || ekipmanKodu == null || ekipmanKodu.trim().isEmpty()) {
             return new ArrayList<>();
         }
         String aranan = ekipmanKodu.trim();
         return rezervasyonlar.stream()
-                .filter(r -> r.getEkipmanKodu().equalsIgnoreCase(aranan))
+                .filter(r -> r != null && r.getEkipmanKodu() != null && r.getEkipmanKodu().equalsIgnoreCase(aranan))
                 .collect(Collectors.toList());
     }
 
     public static List<Rezervasyon> ogrenciNoyaGoreAra(List<Rezervasyon> rezervasyonlar, String ogrenciNo) {
-        if (ogrenciNo == null || ogrenciNo.trim().isEmpty()) {
+        if (rezervasyonlar == null || ogrenciNo == null || ogrenciNo.trim().isEmpty()) {
             return new ArrayList<>();
         }
         String aranan = ogrenciNo.trim();
         return rezervasyonlar.stream()
-                .filter(r -> r.getOgrenciNo().equalsIgnoreCase(aranan))
+                .filter(r -> r != null && r.getOgrenciNo() != null && r.getOgrenciNo().equalsIgnoreCase(aranan))
                 .collect(Collectors.toList());
     }
 
     public static List<Rezervasyon> guneGoreAra(List<Rezervasyon> rezervasyonlar, LocalDate gun) {
-        if (gun == null) {
+        if (rezervasyonlar == null || gun == null) {
             return new ArrayList<>();
         }
         return rezervasyonlar.stream()
-                .filter(r -> r.getTarih().equals(gun))
+                .filter(r -> r != null && gun.equals(r.getTarih()))
                 .collect(Collectors.toList());
     }
 
@@ -103,15 +104,24 @@ public class LaboratuvarSorgulama {
             return bosDilimler;
         }
 
-        List<Rezervasyon> oGunkuRezervasyonlar = tumRezervasyonlar.stream()
-                .filter(r -> r.getEkipmanKodu().equalsIgnoreCase(ekipman.getEkipmanKodu()))
-                .filter(r -> r.getTarih().equals(gun))
-                .collect(Collectors.toList());
+        List<Rezervasyon> oGunkuRezervasyonlar = (tumRezervasyonlar == null)
+                ? new ArrayList<>()
+                : tumRezervasyonlar.stream()
+                        .filter(r -> r != null && r.getEkipmanKodu() != null
+                                && r.getEkipmanKodu().equalsIgnoreCase(ekipman.getEkipmanKodu()))
+                        .filter(r -> gun.equals(r.getTarih()))
+                        .collect(Collectors.toList());
 
         for (ZamanDilimi dilim : ekipman.getGunlukZamanDilimleri()) {
+            if (dilim == null || dilim.getBaslangic() == null || dilim.getBitis() == null) {
+                continue;
+            }
             boolean cakismaVar = false;
 
             for (Rezervasyon rez : oGunkuRezervasyonlar) {
+                if (rez.getBaslangic() == null || rez.getBitis() == null) {
+                    continue;
+                }
                 boolean aralikCakisiyor = dilim.getBaslangic().isBefore(rez.getBitis()) &&
                         rez.getBaslangic().isBefore(dilim.getBitis());
                 if (aralikCakisiyor) {
@@ -134,12 +144,95 @@ public class LaboratuvarSorgulama {
             String ogrenciNo,
             LocalDate gun) {
 
+        if (rezervasyonlar == null) {
+            return new ArrayList<>();
+        }
+
         return rezervasyonlar.stream()
+                .filter(r -> r != null)
                 .filter(r -> ekipmanKodu == null || ekipmanKodu.isBlank() ||
-                        r.getEkipmanKodu().equalsIgnoreCase(ekipmanKodu.trim()))
+                        (r.getEkipmanKodu() != null && r.getEkipmanKodu().equalsIgnoreCase(ekipmanKodu.trim())))
                 .filter(r -> ogrenciNo == null || ogrenciNo.isBlank() ||
-                        r.getOgrenciNo().equalsIgnoreCase(ogrenciNo.trim()))
-                .filter(r -> gun == null || r.getTarih().equals(gun))
+                        (r.getOgrenciNo() != null && r.getOgrenciNo().equalsIgnoreCase(ogrenciNo.trim())))
+                .filter(r -> gun == null || gun.equals(r.getTarih()))
+                .collect(Collectors.toList());
+    }
+
+    // --- EK ARAMA METOTLARI ---
+
+    public static List<Ekipman> ekipmanAdinaGoreAra(List<Ekipman> ekipmanlar, String arananAd) {
+        if (ekipmanlar == null || arananAd == null || arananAd.isBlank()) {
+            return new ArrayList<>();
+        }
+        String kucukAd = arananAd.trim().toLowerCase();
+        return ekipmanlar.stream()
+                .filter(e -> e != null && e.getAd() != null && e.getAd().toLowerCase().contains(kucukAd))
+                .collect(Collectors.toList());
+    }
+
+    public static Ekipman kodIleEkipmanBul(List<Ekipman> ekipmanlar, String ekipmanKodu) {
+        if (ekipmanlar == null || ekipmanKodu == null || ekipmanKodu.isBlank()) {
+            return null;
+        }
+        String arananKod = ekipmanKodu.trim();
+        return ekipmanlar.stream()
+                .filter(e -> e != null && e.getEkipmanKodu() != null && e.getEkipmanKodu().equalsIgnoreCase(arananKod))
+                .findFirst()
+                .orElse(null);
+    }
+
+    public static List<Rezervasyon> saatAraliginaGoreAra(
+            List<Rezervasyon> rezervasyonlar,
+            LocalTime baslangic,
+            LocalTime bitis) {
+
+        if (rezervasyonlar == null || baslangic == null || bitis == null || !baslangic.isBefore(bitis)) {
+            return new ArrayList<>();
+        }
+
+        return rezervasyonlar.stream()
+                .filter(r -> r != null && r.getBaslangic() != null && r.getBitis() != null)
+                .filter(r -> baslangic.isBefore(r.getBitis()) && r.getBaslangic().isBefore(bitis))
+                .collect(Collectors.toList());
+    }
+
+    public static List<Rezervasyon> detayliAraVeSirala(
+            List<Rezervasyon> rezervasyonlar,
+            String ekipmanKodu,
+            String ogrenciNo,
+            LocalDate gun,
+            LocalTime baslangic,
+            LocalTime bitis) {
+
+        if (rezervasyonlar == null) {
+            return new ArrayList<>();
+        }
+
+        return rezervasyonlar.stream()
+                .filter(r -> r != null)
+                .filter(r -> ekipmanKodu == null || ekipmanKodu.isBlank() ||
+                        (r.getEkipmanKodu() != null && r.getEkipmanKodu().equalsIgnoreCase(ekipmanKodu.trim())))
+                .filter(r -> ogrenciNo == null || ogrenciNo.isBlank() ||
+                        (r.getOgrenciNo() != null && r.getOgrenciNo().equalsIgnoreCase(ogrenciNo.trim())))
+                .filter(r -> gun == null || gun.equals(r.getTarih()))
+                .filter(r -> {
+                    if (baslangic == null && bitis == null) {
+                        return true;
+                    }
+                    if (r.getBaslangic() == null || r.getBitis() == null) {
+                        return false;
+                    }
+                    LocalTime aramaBas = (baslangic != null) ? baslangic : LocalTime.MIN;
+                    LocalTime aramaBit = (bitis != null) ? bitis : LocalTime.MAX;
+                    if (!aramaBas.isBefore(aramaBit)) {
+                        return false;
+                    }
+                    return aramaBas.isBefore(r.getBitis()) && r.getBaslangic().isBefore(aramaBit);
+                })
+                .sorted(Comparator
+                        .comparing(Rezervasyon::getTarih, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(Rezervasyon::getBaslangic, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(Rezervasyon::getEkipmanKodu, Comparator.nullsLast(String::compareToIgnoreCase)))
                 .collect(Collectors.toList());
     }
 }
