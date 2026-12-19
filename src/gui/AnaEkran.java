@@ -66,7 +66,7 @@ public class AnaEkran {
                 uyari("Yükleme hatası: " + ex.getMessage());
             }
         });
-        btnKaydet.setOnAction(e -> __MANUEL_KAYDET__());
+        btnKaydet.setOnAction(e -> kaydet());
 
         VBox baslikKutusu = new VBox(2, baslik, durumLabel);
         HBox ustBar = new HBox(12, baslikKutusu, bosluk, btnYukle, btnKaydet);
