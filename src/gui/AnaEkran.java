@@ -532,7 +532,9 @@ public class AnaEkran {
     private void tablolariYenile() {
         List<Ekipman> eListe = yonetim.getEkipmanlar().listeyeCevir();
         ekipmanTablosu.setItems(FXCollections.observableArrayList(eListe));
+        ekipmanTablosu.refresh();
         rezTablosu.setItems(FXCollections.observableArrayList(yonetim.getRezervasyonlar().listeyeCevir()));
+        rezTablosu.refresh();
 
         if (cmbEkipman != null) {
             String secili = cmbEkipman.getValue();
