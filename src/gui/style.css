@@ -164,3 +164,9 @@
     -fx-border-color: #fca5a5;
     -fx-opacity: 0.9;
 }
+
+.durum-uyari {
+    -fx-text-fill: #fbbf24;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}

@@ -61,12 +61,12 @@ public class AnaEkran {
                 DosyaYoneticisi.dosyadanYukle(VERI_DOSYASI, yonetim.getEkipmanlar(), yonetim.getRezervasyonlar());
                 yonetim.sayaciGuncelle();
                 tablolariYenile();
-                durumLabel.setText("Veriler dosyadan yenilendi.");
+                durumNormale("Veriler dosyadan yenilendi.");
             } catch (IOException ex) {
                 uyari("Yükleme hatası: " + ex.getMessage());
             }
         });
-        btnKaydet.setOnAction(e -> kaydet());
+        btnKaydet.setOnAction(e -> __MANUEL_KAYDET__());
 
         VBox baslikKutusu = new VBox(2, baslik, durumLabel);
         HBox ustBar = new HBox(12, baslikKutusu, bosluk, btnYukle, btnKaydet);
@@ -131,7 +131,7 @@ public class AnaEkran {
                 uyari(hata);
             } else {
                 tablolariYenile();
-                kaydet();
+                degisiklikYapildi();
                 txtKod.clear();
                 txtAd.clear();
                 txtKat.clear();
@@ -144,7 +144,7 @@ public class AnaEkran {
                 uyari(hata);
             } else {
                 tablolariYenile();
-                kaydet();
+                degisiklikYapildi();
             }
         });
 
@@ -156,7 +156,7 @@ public class AnaEkran {
                 uyari(hata);
             } else {
                 tablolariYenile();
-                kaydet();
+                degisiklikYapildi();
             }
         });
 
@@ -267,7 +267,7 @@ public class AnaEkran {
                 uyari(hata);
             } else {
                 tablolariYenile();
-                kaydet();
+                degisiklikYapildi();
                 butonlariYenile.run();
                 saatButonlari.forEach(b -> b.setSelected(false));
             }
@@ -289,7 +289,7 @@ public class AnaEkran {
                 uyari(hata);
             } else {
                 tablolariYenile();
-                kaydet();
+                degisiklikYapildi();
                 butonlariYenile.run();
             }
         });
@@ -305,7 +305,7 @@ public class AnaEkran {
                 uyari(hata);
             } else {
                 tablolariYenile();
-                kaydet();
+                degisiklikYapildi();
                 butonlariYenile.run();
             }
         });
@@ -454,10 +454,26 @@ public class AnaEkran {
         }
     }
 
+    private void degisiklikYapildi() {
+        durumLabel.getStyleClass().remove("durum-yazi");
+        if (!durumLabel.getStyleClass().contains("durum-uyari")) {
+            durumLabel.getStyleClass().add("durum-uyari");
+        }
+        durumLabel.setText("Değişiklikler kaydedilmedi!");
+    }
+
+    private void durumNormale(String mesaj) {
+        durumLabel.getStyleClass().remove("durum-uyari");
+        if (!durumLabel.getStyleClass().contains("durum-yazi")) {
+            durumLabel.getStyleClass().add("durum-yazi");
+        }
+        durumLabel.setText(mesaj);
+    }
+
     private void kaydet() {
         try {
             DosyaYoneticisi.dosyayaKaydet(VERI_DOSYASI, yonetim.getEkipmanlar(), yonetim.getRezervasyonlar());
-            durumLabel.setText("Değişiklikler kaydedildi.");
+            durumNormale("Değişiklikler kaydedildi.");
         } catch (IOException ex) {
             uyari("Kaydetme hatası: " + ex.getMessage());
         }
