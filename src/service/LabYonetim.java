@@ -12,6 +12,10 @@ import java.util.Comparator;
 import java.util.List;
 
 public class LabYonetim {
+    public static final String[] KATEGORILER = {
+        "Elektronik", "Bilgisayar", "Ölçüm Cihazı", "Mekanik", "Optik", "Genel"
+    };
+
     private BagliListe<Ekipman> ekipmanlar;
     private BagliListe<Rezervasyon> rezervasyonlar;
     private int rezSayac;
@@ -224,20 +228,41 @@ public class LabYonetim {
         return boslar;
     }
 
-    public List<Rezervasyon> filtrele(String ekipmanKodu, String ogrenciNo, LocalDate gun) {
+    public List<Rezervasyon> filtrele(String ekipmanKodu, String ekipmanAdi, String kategori,
+                                      String ogrenciNo, LocalDate gun, LocalTime bas, LocalTime bit) {
         List<Rezervasyon> sonuc = new ArrayList<>();
         for (int i = 0; i < rezervasyonlar.boyut(); i++) {
             Rezervasyon r = rezervasyonlar.getir(i);
+            Ekipman e = ekipmanBul(r.getEkipmanKodu());
             boolean uyuyor = true;
-            if (ekipmanKodu != null && !ekipmanKodu.isBlank() && !r.getEkipmanKodu().equalsIgnoreCase(ekipmanKodu.trim())) {
+
+            if (ekipmanKodu != null && !ekipmanKodu.isBlank()
+                    && !r.getEkipmanKodu().toLowerCase().contains(ekipmanKodu.trim().toLowerCase())) {
                 uyuyor = false;
             }
-            if (ogrenciNo != null && !ogrenciNo.isBlank() && !r.getOgrenciNo().equalsIgnoreCase(ogrenciNo.trim())) {
+            if (ekipmanAdi != null && !ekipmanAdi.isBlank()) {
+                if (e == null || !e.getEkipmanAdi().toLowerCase().contains(ekipmanAdi.trim().toLowerCase())) {
+                    uyuyor = false;
+                }
+            }
+            if (kategori != null && !kategori.isBlank() && !"Tümü".equals(kategori)) {
+                if (e == null || !e.getKategori().equalsIgnoreCase(kategori.trim())) {
+                    uyuyor = false;
+                }
+            }
+            if (ogrenciNo != null && !ogrenciNo.isBlank()
+                    && !r.getOgrenciNo().toLowerCase().contains(ogrenciNo.trim().toLowerCase())) {
                 uyuyor = false;
             }
             if (gun != null && !r.getTarih().equals(gun)) {
                 uyuyor = false;
             }
+            if (bas != null && bit != null) {
+                if (!(bas.isBefore(r.getBitis()) && r.getBaslangic().isBefore(bit))) {
+                    uyuyor = false;
+                }
+            }
+
             if (uyuyor) {
                 sonuc.add(r);
             }

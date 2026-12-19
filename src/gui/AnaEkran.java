@@ -89,7 +89,7 @@ public class AnaEkran {
 
         tablolariYenile();
 
-        Scene scene = new Scene(kok, 1020, 680);
+        Scene scene = new Scene(kok, 1080, 700);
         String css = getClass().getResource("style.css").toExternalForm();
         scene.getStylesheets().add(css);
 
@@ -116,8 +116,10 @@ public class AnaEkran {
         txtKod.setPromptText("Örn: OSL-01");
         TextField txtAd = new TextField();
         txtAd.setPromptText("Ekipman adı");
-        TextField txtKat = new TextField();
-        txtKat.setPromptText("Örn: Elektronik");
+
+        ComboBox<String> cmbKategori = new ComboBox<>(FXCollections.observableArrayList(LabYonetim.KATEGORILER));
+        cmbKategori.setValue(LabYonetim.KATEGORILER[0]);
+        cmbKategori.setPrefWidth(160);
 
         Button btnEkle = new Button("Ekle");
         btnEkle.getStyleClass().add("btn-yesil");
@@ -126,7 +128,7 @@ public class AnaEkran {
         btnSil.getStyleClass().add("btn-tehlike");
 
         btnEkle.setOnAction(e -> {
-            String hata = yonetim.ekipmanEkle(txtKod.getText(), txtAd.getText(), txtKat.getText(), null);
+            String hata = yonetim.ekipmanEkle(txtKod.getText(), txtAd.getText(), cmbKategori.getValue(), null);
             if (hata != null) {
                 uyari(hata);
             } else {
@@ -134,12 +136,12 @@ public class AnaEkran {
                 degisiklikYapildi();
                 txtKod.clear();
                 txtAd.clear();
-                txtKat.clear();
+                cmbKategori.setValue(LabYonetim.KATEGORILER[0]);
             }
         });
 
         btnGuncelle.setOnAction(e -> {
-            String hata = yonetim.ekipmanGuncelle(txtKod.getText(), txtAd.getText(), txtKat.getText(), null);
+            String hata = yonetim.ekipmanGuncelle(txtKod.getText(), txtAd.getText(), cmbKategori.getValue(), null);
             if (hata != null) {
                 uyari(hata);
             } else {
@@ -164,14 +166,14 @@ public class AnaEkran {
             if (yeni != null) {
                 txtKod.setText(yeni.getEkipmanKodu());
                 txtAd.setText(yeni.getEkipmanAdi());
-                txtKat.setText(yeni.getKategori());
+                cmbKategori.setValue(yeni.getKategori());
             }
         });
 
         HBox form = new HBox(10,
                 new Label("Kod:"), txtKod,
                 new Label("Ad:"), txtAd,
-                new Label("Kategori:"), txtKat
+                new Label("Kategori:"), cmbKategori
         );
         form.setAlignment(Pos.CENTER_LEFT);
 
@@ -191,7 +193,11 @@ public class AnaEkran {
         TableColumn<Rezervasyon, String> cOgr = new TableColumn<>("Öğrenci No");
         cOgr.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getOgrenciNo()));
         TableColumn<Rezervasyon, String> cEkip = new TableColumn<>("Ekipman");
-        cEkip.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getEkipmanKodu()));
+        cEkip.setCellValueFactory(d -> {
+            Ekipman e = yonetim.ekipmanBul(d.getValue().getEkipmanKodu());
+            String yazi = (e != null) ? e.getEkipmanKodu() + " - " + e.getEkipmanAdi() : d.getValue().getEkipmanKodu();
+            return new SimpleStringProperty(yazi);
+        });
         TableColumn<Rezervasyon, String> cTarih = new TableColumn<>("Tarih");
         cTarih.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getTarih().toString()));
         TableColumn<Rezervasyon, String> cSaat = new TableColumn<>("Saat");
@@ -381,57 +387,144 @@ public class AnaEkran {
     }
 
     private VBox sorgulamaPaneli() {
-        TextField txtEkip = new TextField();
-        txtEkip.setPromptText("Ekipman kodu");
+        TextField txtEkipKod = new TextField();
+        txtEkipKod.setPromptText("Ekipman kodu");
+
+        TextField txtEkipAd = new TextField();
+        txtEkipAd.setPromptText("Ekipman adı");
+
+        ComboBox<String> cmbKatFiltre = new ComboBox<>();
+        cmbKatFiltre.getItems().add("Tümü");
+        cmbKatFiltre.getItems().addAll(LabYonetim.KATEGORILER);
+        cmbKatFiltre.setValue("Tümü");
+
         TextField txtOgr = new TextField();
         txtOgr.setPromptText("Öğrenci no");
-        DatePicker dpTarih = new DatePicker();
-        dpTarih.setPromptText("Tarih seçin");
 
-        TextArea txtSonuc = new TextArea();
-        txtSonuc.setEditable(false);
-        VBox.setVgrow(txtSonuc, Priority.ALWAYS);
+        DatePicker dpTarih = new DatePicker();
+        dpTarih.setPromptText("Tarih");
+
+        ComboBox<String> cmbSaat = new ComboBox<>();
+        cmbSaat.getItems().add("Tümü");
+        for (int s = 9; s < 17; s++) {
+            cmbSaat.getItems().add(String.format("%02d:00-%02d:00", s, s + 1));
+        }
+        cmbSaat.setValue("Tümü");
+
+        TableView<Rezervasyon> sonucTablo = new TableView<>();
+        TableColumn<Rezervasyon, String> cId = new TableColumn<>("ID");
+        cId.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getRezervasyonId()));
+        TableColumn<Rezervasyon, String> cOgr = new TableColumn<>("Öğrenci No");
+        cOgr.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getOgrenciNo()));
+        TableColumn<Rezervasyon, String> cKod = new TableColumn<>("Ekipman Kodu");
+        cKod.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getEkipmanKodu()));
+        TableColumn<Rezervasyon, String> cAd = new TableColumn<>("Ekipman Adı");
+        cAd.setCellValueFactory(d -> {
+            Ekipman e = yonetim.ekipmanBul(d.getValue().getEkipmanKodu());
+            return new SimpleStringProperty(e != null ? e.getEkipmanAdi() : "-");
+        });
+        TableColumn<Rezervasyon, String> cKat = new TableColumn<>("Kategori");
+        cKat.setCellValueFactory(d -> {
+            Ekipman e = yonetim.ekipmanBul(d.getValue().getEkipmanKodu());
+            return new SimpleStringProperty(e != null ? e.getKategori() : "-");
+        });
+        TableColumn<Rezervasyon, String> cTarih = new TableColumn<>("Tarih");
+        cTarih.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getTarih().toString()));
+        TableColumn<Rezervasyon, String> cSaat = new TableColumn<>("Saat");
+        cSaat.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getBaslangic() + "-" + d.getValue().getBitis()));
+
+        sonucTablo.getColumns().addAll(cId, cOgr, cKod, cAd, cKat, cTarih, cSaat);
+        sonucTablo.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
+        sonucTablo.setPlaceholder(new Label("Henüz arama yapılmadı veya eşleşen kayıt yok."));
+        VBox.setVgrow(sonucTablo, Priority.ALWAYS);
+
+        Label bosDilimLabel = new Label("Boş zaman dilimi sorgulamak için ekipman kodu ve tarih girin.");
+        bosDilimLabel.setWrapText(true);
 
         Button btnAra = new Button("Rezervasyon Ara");
+        Button btnTemizle = new Button("Temizle");
+        btnTemizle.getStyleClass().add("btn-ikincil");
         Button btnBos = new Button("Boş Zaman Dilimlerini Göster");
-        btnBos.getStyleClass().add("btn-ikincil");
+        btnBos.getStyleClass().add("btn-yesil");
 
         btnAra.setOnAction(e -> {
-            List<Rezervasyon> bulunan = yonetim.filtrele(txtEkip.getText(), txtOgr.getText(), dpTarih.getValue());
-            StringBuilder sb = new StringBuilder();
-            if (bulunan.isEmpty()) {
-                sb.append("Eşleşen rezervasyon bulunamadı.");
-            } else {
-                for (Rezervasyon r : bulunan) {
-                    sb.append(r).append("\n");
-                }
+            LocalTime bas = null;
+            LocalTime bit = null;
+            String seciliSaat = cmbSaat.getValue();
+            if (seciliSaat != null && !"Tümü".equals(seciliSaat)) {
+                String[] parca = seciliSaat.split("-");
+                bas = LocalTime.parse(parca[0]);
+                bit = LocalTime.parse(parca[1]);
             }
-            txtSonuc.setText(sb.toString());
+            List<Rezervasyon> bulunan = yonetim.filtrele(
+                    txtEkipKod.getText(),
+                    txtEkipAd.getText(),
+                    cmbKatFiltre.getValue(),
+                    txtOgr.getText(),
+                    dpTarih.getValue(),
+                    bas,
+                    bit
+            );
+            sonucTablo.setItems(FXCollections.observableArrayList(bulunan));
+            bosDilimLabel.setText(bulunan.size() + " adet rezervasyon bulundu.");
+        });
+
+        btnTemizle.setOnAction(e -> {
+            txtEkipKod.clear();
+            txtEkipAd.clear();
+            cmbKatFiltre.setValue("Tümü");
+            txtOgr.clear();
+            dpTarih.setValue(null);
+            cmbSaat.setValue("Tümü");
+            sonucTablo.getItems().clear();
+            bosDilimLabel.setText("Filtreler temizlendi.");
         });
 
         btnBos.setOnAction(e -> {
-            if (txtEkip.getText().isBlank() || dpTarih.getValue() == null) {
+            if (txtEkipKod.getText().isBlank() || dpTarih.getValue() == null) {
                 uyari("Boş dilim sorgulamak için ekipman kodu ve tarih girin.");
                 return;
             }
-            List<ZamanDilimi> boslar = yonetim.bosDilimleriGetir(txtEkip.getText(), dpTarih.getValue());
-            StringBuilder sb = new StringBuilder();
-            if (boslar.isEmpty()) {
-                sb.append("Uygun boş zaman dilimi yok.");
-            } else {
-                sb.append("Boş zaman dilimleri:\n");
-                for (ZamanDilimi d : boslar) {
-                    sb.append("- ").append(d).append("\n");
-                }
+            Ekipman ekip = yonetim.ekipmanBul(txtEkipKod.getText());
+            if (ekip == null) {
+                uyari("Bu koda sahip ekipman bulunamadı.");
+                return;
             }
-            txtSonuc.setText(sb.toString());
+            List<ZamanDilimi> boslar = yonetim.bosDilimleriGetir(txtEkipKod.getText(), dpTarih.getValue());
+            if (boslar.isEmpty()) {
+                bosDilimLabel.setText(ekip.getEkipmanAdi() + " (" + ekip.getEkipmanKodu() + ") için " + dpTarih.getValue() + " tarihinde boş dilim yok.");
+            } else {
+                StringBuilder sb = new StringBuilder();
+                sb.append(ekip.getEkipmanAdi()).append(" (").append(ekip.getEkipmanKodu()).append(") - ").append(dpTarih.getValue()).append(" boş saatler: ");
+                for (int i = 0; i < boslar.size(); i++) {
+                    if (i > 0) sb.append(" | ");
+                    sb.append(boslar.get(i));
+                }
+                bosDilimLabel.setText(sb.toString());
+            }
         });
 
-        HBox filtre = new HBox(10, txtEkip, txtOgr, dpTarih, btnAra, btnBos);
-        filtre.setAlignment(Pos.CENTER_LEFT);
-        filtre.getStyleClass().add("kart");
+        GridPane filtreGrid = new GridPane();
+        filtreGrid.setHgap(10);
+        filtreGrid.setVgap(10);
+        filtreGrid.addRow(0,
+                new Label("Ekipman Kodu:"), txtEkipKod,
+                new Label("Ekipman Adı:"), txtEkipAd,
+                new Label("Kategori:"), cmbKatFiltre
+        );
+        filtreGrid.addRow(1,
+                new Label("Öğrenci No:"), txtOgr,
+                new Label("Tarih:"), dpTarih,
+                new Label("Saat Dilimi:"), cmbSaat
+        );
 
-        VBox kutu = new VBox(12, filtre, txtSonuc);
+        HBox butonlar = new HBox(10, btnAra, btnBos, btnTemizle);
+        butonlar.setAlignment(Pos.CENTER_LEFT);
+
+        VBox kart = new VBox(12, filtreGrid, butonlar, bosDilimLabel);
+        kart.getStyleClass().add("kart");
+
+        VBox kutu = new VBox(12, kart, sonucTablo);
         kutu.setPadding(new Insets(16));
         return kutu;
     }
