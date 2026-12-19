@@ -32,6 +32,7 @@ public class AnaEkran {
     private TableView<Rezervasyon> rezTablosu;
     private ComboBox<String> cmbEkipman;
     private Label durumLabel;
+    private boolean degisiklikVar = false;
 
     public void baslat(Stage stage) {
         durumLabel = new Label("Hazır");
@@ -57,6 +58,16 @@ public class AnaEkran {
         btnKaydet.getStyleClass().add("btn-yesil");
 
         btnYukle.setOnAction(e -> {
+            if (degisiklikVar) {
+                Alert onay = new Alert(Alert.AlertType.CONFIRMATION);
+                onay.setTitle("Onay");
+                onay.setHeaderText(null);
+                onay.setContentText("Şu anda yaptığınız kaydedilmemiş değişiklikler kaybolacaktır. Dosyadan tekrar yüklemek istiyor musunuz?");
+                ButtonType sonuc = onay.showAndWait().orElse(ButtonType.CANCEL);
+                if (sonuc != ButtonType.OK) {
+                    return;
+                }
+            }
             try {
                 DosyaYoneticisi.dosyadanYukle(VERI_DOSYASI, yonetim.getEkipmanlar(), yonetim.getRezervasyonlar());
                 yonetim.sayaciGuncelle();
@@ -550,6 +561,7 @@ public class AnaEkran {
     }
 
     private void degisiklikYapildi() {
+        degisiklikVar = true;
         durumLabel.getStyleClass().remove("durum-yazi");
         if (!durumLabel.getStyleClass().contains("durum-uyari")) {
             durumLabel.getStyleClass().add("durum-uyari");
@@ -558,6 +570,7 @@ public class AnaEkran {
     }
 
     private void durumNormale(String mesaj) {
+        degisiklikVar = false;
         durumLabel.getStyleClass().remove("durum-uyari");
         if (!durumLabel.getStyleClass().contains("durum-yazi")) {
             durumLabel.getStyleClass().add("durum-yazi");
