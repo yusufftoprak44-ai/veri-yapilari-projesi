@@ -22,6 +22,14 @@ public class LabYonetim {
         this.rezSayac = 1;
     }
 
+    public static List<ZamanDilimi> varsayilanDilimler() {
+        List<ZamanDilimi> liste = new ArrayList<>();
+        for (int saat = 9; saat < 17; saat++) {
+            liste.add(new ZamanDilimi(LocalTime.of(saat, 0), LocalTime.of(saat + 1, 0)));
+        }
+        return liste;
+    }
+
     public BagliListe<Ekipman> getEkipmanlar() {
         return ekipmanlar;
     }
@@ -69,7 +77,8 @@ public class LabYonetim {
             return "Bu koda sahip bir ekipman zaten var.";
         }
         String kat = (kategori == null || kategori.isBlank()) ? "Genel" : kategori.trim();
-        ekipmanlar.ekle(new Ekipman(kod.trim(), ad.trim(), kat, dilimler));
+        List<ZamanDilimi> kullanilacak = (dilimler == null || dilimler.isEmpty()) ? varsayilanDilimler() : dilimler;
+        ekipmanlar.ekle(new Ekipman(kod.trim(), ad.trim(), kat, kullanilacak));
         return null;
     }
 
@@ -130,6 +139,9 @@ public class LabYonetim {
     }
 
     public boolean cakismaVarMi(String ekipmanKodu, LocalDate tarih, LocalTime bas, LocalTime bit, String haricRezId) {
+        if (ekipmanKodu == null || tarih == null || bas == null || bit == null) {
+            return false;
+        }
         for (int i = 0; i < rezervasyonlar.boyut(); i++) {
             Rezervasyon r = rezervasyonlar.getir(i);
             if (haricRezId != null && r.getRezervasyonId().equalsIgnoreCase(haricRezId)) {
@@ -204,7 +216,7 @@ public class LabYonetim {
         if (e == null || gun == null) {
             return boslar;
         }
-        for (ZamanDilimi d : e.getGunlukDilimler()) {
+        for (ZamanDilimi d : varsayilanDilimler()) {
             if (!cakismaVarMi(ekipmanKodu, gun, d.getBaslangic(), d.getBitis(), null)) {
                 boslar.add(d);
             }

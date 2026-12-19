@@ -20,14 +20,17 @@ import java.nio.file.Paths;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class AnaEkran {
     private static final Path VERI_DOSYASI = Paths.get("veriler.lab");
+    private static final int MAX_SAAT = 4;
 
     private final LabYonetim yonetim = new LabYonetim();
     private TableView<Ekipman> ekipmanTablosu;
     private TableView<Rezervasyon> rezTablosu;
+    private ComboBox<String> cmbEkipman;
     private Label durumLabel;
 
     public void baslat(Stage stage) {
@@ -86,7 +89,7 @@ public class AnaEkran {
 
         tablolariYenile();
 
-        Scene scene = new Scene(kok, 1020, 650);
+        Scene scene = new Scene(kok, 1020, 680);
         String css = getClass().getResource("style.css").toExternalForm();
         scene.getStylesheets().add(css);
 
@@ -103,9 +106,9 @@ public class AnaEkran {
         cAd.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getEkipmanAdi()));
         TableColumn<Ekipman, String> cKat = new TableColumn<>("Kategori");
         cKat.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getKategori()));
-        TableColumn<Ekipman, String> cDilim = new TableColumn<>("Günlük Dilimler");
-        cDilim.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getGunlukDilimler().toString()));
-        ekipmanTablosu.getColumns().addAll(cKod, cAd, cKat, cDilim);
+        TableColumn<Ekipman, String> cSaat = new TableColumn<>("Çalışma Saatleri");
+        cSaat.setCellValueFactory(d -> new SimpleStringProperty("09:00 - 17:00"));
+        ekipmanTablosu.getColumns().addAll(cKod, cAd, cKat, cSaat);
         ekipmanTablosu.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         VBox.setVgrow(ekipmanTablosu, Priority.ALWAYS);
 
@@ -115,8 +118,6 @@ public class AnaEkran {
         txtAd.setPromptText("Ekipman adı");
         TextField txtKat = new TextField();
         txtKat.setPromptText("Örn: Elektronik");
-        TextField txtDilim = new TextField("09:00-11:00,11:00-13:00,13:00-15:00,15:00-17:00");
-        txtDilim.setPrefWidth(320);
 
         Button btnEkle = new Button("Ekle");
         btnEkle.getStyleClass().add("btn-yesil");
@@ -125,30 +126,25 @@ public class AnaEkran {
         btnSil.getStyleClass().add("btn-tehlike");
 
         btnEkle.setOnAction(e -> {
-            try {
-                String hata = yonetim.ekipmanEkle(txtKod.getText(), txtAd.getText(), txtKat.getText(), dilimleriAl(txtDilim.getText()));
-                if (hata != null) {
-                    uyari(hata);
-                } else {
-                    tablolariYenile();
-                    kaydet();
-                }
-            } catch (Exception ex) {
-                uyari("Saat dilimi formatı hatalı (örnek: 09:00-11:00,11:00-13:00).");
+            String hata = yonetim.ekipmanEkle(txtKod.getText(), txtAd.getText(), txtKat.getText(), null);
+            if (hata != null) {
+                uyari(hata);
+            } else {
+                tablolariYenile();
+                kaydet();
+                txtKod.clear();
+                txtAd.clear();
+                txtKat.clear();
             }
         });
 
         btnGuncelle.setOnAction(e -> {
-            try {
-                String hata = yonetim.ekipmanGuncelle(txtKod.getText(), txtAd.getText(), txtKat.getText(), dilimleriAl(txtDilim.getText()));
-                if (hata != null) {
-                    uyari(hata);
-                } else {
-                    tablolariYenile();
-                    kaydet();
-                }
-            } catch (Exception ex) {
-                uyari("Saat dilimi formatı hatalı.");
+            String hata = yonetim.ekipmanGuncelle(txtKod.getText(), txtAd.getText(), txtKat.getText(), null);
+            if (hata != null) {
+                uyari(hata);
+            } else {
+                tablolariYenile();
+                kaydet();
             }
         });
 
@@ -172,11 +168,12 @@ public class AnaEkran {
             }
         });
 
-        GridPane form = new GridPane();
-        form.setHgap(10);
-        form.setVgap(10);
-        form.addRow(0, new Label("Kod:"), txtKod, new Label("Ad:"), txtAd);
-        form.addRow(1, new Label("Kategori:"), txtKat, new Label("Dilimler:"), txtDilim);
+        HBox form = new HBox(10,
+                new Label("Kod:"), txtKod,
+                new Label("Ad:"), txtAd,
+                new Label("Kategori:"), txtKat
+        );
+        form.setAlignment(Pos.CENTER_LEFT);
 
         HBox butonlar = new HBox(8, btnEkle, btnGuncelle, btnSil);
         VBox kart = new VBox(12, form, butonlar);
@@ -205,13 +202,50 @@ public class AnaEkran {
 
         TextField txtOgr = new TextField();
         txtOgr.setPromptText("Öğrenci no");
-        TextField txtEkip = new TextField();
-        txtEkip.setPromptText("Ekipman kodu");
+
+        cmbEkipman = new ComboBox<>();
+        cmbEkipman.setPromptText("Ekipman seçin");
+        cmbEkipman.setPrefWidth(160);
+
         DatePicker dpTarih = new DatePicker(LocalDate.now());
-        TextField txtBas = new TextField("09:00");
-        txtBas.setPrefWidth(90);
-        TextField txtBit = new TextField("11:00");
-        txtBit.setPrefWidth(90);
+
+        List<ToggleButton> saatButonlari = new ArrayList<>();
+        HBox saatKutusu = new HBox(8);
+        saatKutusu.setAlignment(Pos.CENTER_LEFT);
+        for (int saat = 9; saat < 17; saat++) {
+            String etiket = String.format("%02d:00-%02d:00", saat, saat + 1);
+            ToggleButton btn = new ToggleButton(etiket);
+            btn.getStyleClass().add("saat-btn");
+            btn.setUserData(saat);
+            btn.setOnAction(e -> {
+                long seciliSayisi = saatButonlari.stream().filter(ToggleButton::isSelected).count();
+                if (seciliSayisi > MAX_SAAT) {
+                    btn.setSelected(false);
+                    uyari("Tek seferde en fazla " + MAX_SAAT + " saat seçebilirsiniz.");
+                }
+            });
+            saatButonlari.add(btn);
+            saatKutusu.getChildren().add(btn);
+        }
+
+        Runnable butonlariYenile = () -> {
+            String kod = cmbEkipman.getValue();
+            LocalDate gun = dpTarih.getValue();
+            Rezervasyon seciliRez = rezTablosu.getSelectionModel().getSelectedItem();
+            String haricId = (seciliRez != null) ? seciliRez.getRezervasyonId() : null;
+            for (ToggleButton btn : saatButonlari) {
+                int s = (int) btn.getUserData();
+                boolean dolu = (kod != null && gun != null)
+                        && yonetim.cakismaVarMi(kod, gun, LocalTime.of(s, 0), LocalTime.of(s + 1, 0), haricId);
+                btn.setDisable(dolu);
+                if (dolu) {
+                    btn.setSelected(false);
+                }
+            }
+        };
+
+        cmbEkipman.setOnAction(e -> butonlariYenile.run());
+        dpTarih.setOnAction(e -> butonlariYenile.run());
 
         Button btnEkle = new Button("Oluştur");
         btnEkle.getStyleClass().add("btn-yesil");
@@ -224,22 +258,18 @@ public class AnaEkran {
         btnAdSirala.getStyleClass().add("btn-ikincil");
 
         btnEkle.setOnAction(e -> {
-            try {
-                String hata = yonetim.rezervasyonEkle(
-                        txtOgr.getText(),
-                        txtEkip.getText(),
-                        dpTarih.getValue(),
-                        LocalTime.parse(txtBas.getText().trim()),
-                        LocalTime.parse(txtBit.getText().trim())
-                );
-                if (hata != null) {
-                    uyari(hata);
-                } else {
-                    tablolariYenile();
-                    kaydet();
-                }
-            } catch (Exception ex) {
-                uyari("Saat bilgisini SS:DD formatında girin.");
+            LocalTime[] aralik = seciliAralik(saatButonlari);
+            if (aralik == null) {
+                return;
+            }
+            String hata = yonetim.rezervasyonEkle(txtOgr.getText(), cmbEkipman.getValue(), dpTarih.getValue(), aralik[0], aralik[1]);
+            if (hata != null) {
+                uyari(hata);
+            } else {
+                tablolariYenile();
+                kaydet();
+                butonlariYenile.run();
+                saatButonlari.forEach(b -> b.setSelected(false));
             }
         });
 
@@ -249,23 +279,18 @@ public class AnaEkran {
                 uyari("Önce tablodan bir rezervasyon seçin.");
                 return;
             }
-            try {
-                String hata = yonetim.rezervasyonGuncelle(
-                        secili.getRezervasyonId(),
-                        txtOgr.getText(),
-                        txtEkip.getText(),
-                        dpTarih.getValue(),
-                        LocalTime.parse(txtBas.getText().trim()),
-                        LocalTime.parse(txtBit.getText().trim())
-                );
-                if (hata != null) {
-                    uyari(hata);
-                } else {
-                    tablolariYenile();
-                    kaydet();
-                }
-            } catch (Exception ex) {
-                uyari("Saat bilgisini SS:DD formatında girin.");
+            LocalTime[] aralik = seciliAralik(saatButonlari);
+            if (aralik == null) {
+                return;
+            }
+            String hata = yonetim.rezervasyonGuncelle(
+                    secili.getRezervasyonId(), txtOgr.getText(), cmbEkipman.getValue(), dpTarih.getValue(), aralik[0], aralik[1]);
+            if (hata != null) {
+                uyari(hata);
+            } else {
+                tablolariYenile();
+                kaydet();
+                butonlariYenile.run();
             }
         });
 
@@ -281,6 +306,7 @@ public class AnaEkran {
             } else {
                 tablolariYenile();
                 kaydet();
+                butonlariYenile.run();
             }
         });
 
@@ -297,29 +323,61 @@ public class AnaEkran {
         rezTablosu.getSelectionModel().selectedItemProperty().addListener((obs, eski, yeni) -> {
             if (yeni != null) {
                 txtOgr.setText(yeni.getOgrenciNo());
-                txtEkip.setText(yeni.getEkipmanKodu());
+                cmbEkipman.setValue(yeni.getEkipmanKodu());
                 dpTarih.setValue(yeni.getTarih());
-                txtBas.setText(yeni.getBaslangic().toString());
-                txtBit.setText(yeni.getBitis().toString());
+                butonlariYenile.run();
+                for (ToggleButton btn : saatButonlari) {
+                    int s = (int) btn.getUserData();
+                    boolean icinde = !LocalTime.of(s, 0).isBefore(yeni.getBaslangic())
+                            && LocalTime.of(s + 1, 0).compareTo(yeni.getBitis()) <= 0;
+                    btn.setSelected(icinde);
+                }
             }
         });
 
-        GridPane form = new GridPane();
-        form.setHgap(10);
-        form.setVgap(10);
-        form.addRow(0, new Label("Öğrenci No:"), txtOgr, new Label("Ekipman:"), txtEkip, new Label("Tarih:"), dpTarih);
-        form.addRow(1, new Label("Başlangıç:"), txtBas, new Label("Bitiş:"), txtBit);
+        HBox ustForm = new HBox(10,
+                new Label("Öğrenci No:"), txtOgr,
+                new Label("Ekipman:"), cmbEkipman,
+                new Label("Tarih:"), dpTarih
+        );
+        ustForm.setAlignment(Pos.CENTER_LEFT);
+
+        Label saatBaslik = new Label("Saat Seçimi (en fazla " + MAX_SAAT + " ardışık saat, kırmızı = dolu):");
 
         Region araBosluk = new Region();
         HBox.setHgrow(araBosluk, Priority.ALWAYS);
         HBox butonlar = new HBox(8, btnEkle, btnGuncelle, btnSil, araBosluk, btnTarihSirala, btnAdSirala);
 
-        VBox kart = new VBox(12, form, butonlar);
+        VBox kart = new VBox(12, ustForm, saatBaslik, saatKutusu, butonlar);
         kart.getStyleClass().add("kart");
 
         VBox kutu = new VBox(12, kart, rezTablosu);
         kutu.setPadding(new Insets(16));
         return kutu;
+    }
+
+    private LocalTime[] seciliAralik(List<ToggleButton> saatButonlari) {
+        List<Integer> secilenler = new ArrayList<>();
+        for (ToggleButton btn : saatButonlari) {
+            if (btn.isSelected()) {
+                secilenler.add((int) btn.getUserData());
+            }
+        }
+        if (secilenler.isEmpty()) {
+            uyari("En az 1 saat dilimi seçmelisiniz.");
+            return null;
+        }
+        Collections.sort(secilenler);
+        for (int i = 1; i < secilenler.size(); i++) {
+            if (secilenler.get(i) != secilenler.get(i - 1) + 1) {
+                uyari("Lütfen ardışık saat dilimleri seçin.");
+                return null;
+            }
+        }
+        return new LocalTime[]{
+                LocalTime.of(secilenler.get(0), 0),
+                LocalTime.of(secilenler.get(secilenler.size() - 1) + 1, 0)
+        };
     }
 
     private VBox sorgulamaPaneli() {
@@ -378,23 +436,22 @@ public class AnaEkran {
         return kutu;
     }
 
-    private List<ZamanDilimi> dilimleriAl(String metin) {
-        List<ZamanDilimi> liste = new ArrayList<>();
-        if (metin == null || metin.isBlank()) {
-            return liste;
-        }
-        for (String parca : metin.split(",")) {
-            String[] s = parca.trim().split("-");
-            if (s.length == 2) {
-                liste.add(new ZamanDilimi(LocalTime.parse(s[0].trim()), LocalTime.parse(s[1].trim())));
+    private void tablolariYenile() {
+        List<Ekipman> eListe = yonetim.getEkipmanlar().listeyeCevir();
+        ekipmanTablosu.setItems(FXCollections.observableArrayList(eListe));
+        rezTablosu.setItems(FXCollections.observableArrayList(yonetim.getRezervasyonlar().listeyeCevir()));
+
+        if (cmbEkipman != null) {
+            String secili = cmbEkipman.getValue();
+            List<String> kodlar = new ArrayList<>();
+            for (Ekipman e : eListe) {
+                kodlar.add(e.getEkipmanKodu());
+            }
+            cmbEkipman.setItems(FXCollections.observableArrayList(kodlar));
+            if (secili != null && kodlar.contains(secili)) {
+                cmbEkipman.setValue(secili);
             }
         }
-        return liste;
-    }
-
-    private void tablolariYenile() {
-        ekipmanTablosu.setItems(FXCollections.observableArrayList(yonetim.getEkipmanlar().listeyeCevir()));
-        rezTablosu.setItems(FXCollections.observableArrayList(yonetim.getRezervasyonlar().listeyeCevir()));
     }
 
     private void kaydet() {
