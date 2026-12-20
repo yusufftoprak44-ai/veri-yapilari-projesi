@@ -30,7 +30,7 @@ public class AnaEkran {
     private final LabYonetim yonetim = new LabYonetim();
     private TableView<Ekipman> ekipmanTablosu;
     private TableView<Rezervasyon> rezTablosu;
-    private ComboBox<String> cmbEkipman;
+    private ComboBox<Ekipman> cmbEkipman;
     private Label durumLabel;
     private boolean degisiklikVar = false;
 
@@ -222,7 +222,7 @@ public class AnaEkran {
 
         cmbEkipman = new ComboBox<>();
         cmbEkipman.setPromptText("Ekipman seçin");
-        cmbEkipman.setPrefWidth(160);
+        cmbEkipman.setPrefWidth(260);
 
         DatePicker dpTarih = new DatePicker(LocalDate.now());
 
@@ -246,7 +246,8 @@ public class AnaEkran {
         }
 
         Runnable butonlariYenile = () -> {
-            String kod = cmbEkipman.getValue();
+            Ekipman seciliEkip = cmbEkipman.getValue();
+            String kod = (seciliEkip != null) ? seciliEkip.getEkipmanKodu() : null;
             LocalDate gun = dpTarih.getValue();
             Rezervasyon seciliRez = rezTablosu.getSelectionModel().getSelectedItem();
             String haricId = (seciliRez != null) ? seciliRez.getRezervasyonId() : null;
@@ -279,7 +280,7 @@ public class AnaEkran {
             if (aralik == null) {
                 return;
             }
-            String hata = yonetim.rezervasyonEkle(txtOgr.getText(), cmbEkipman.getValue(), dpTarih.getValue(), aralik[0], aralik[1]);
+            String hata = yonetim.rezervasyonEkle(txtOgr.getText(), cmbEkipman.getValue() != null ? cmbEkipman.getValue().getEkipmanKodu() : null, dpTarih.getValue(), aralik[0], aralik[1]);
             if (hata != null) {
                 uyari(hata);
             } else {
@@ -301,7 +302,7 @@ public class AnaEkran {
                 return;
             }
             String hata = yonetim.rezervasyonGuncelle(
-                    secili.getRezervasyonId(), txtOgr.getText(), cmbEkipman.getValue(), dpTarih.getValue(), aralik[0], aralik[1]);
+                    secili.getRezervasyonId(), txtOgr.getText(), cmbEkipman.getValue() != null ? cmbEkipman.getValue().getEkipmanKodu() : null, dpTarih.getValue(), aralik[0], aralik[1]);
             if (hata != null) {
                 uyari(hata);
             } else {
@@ -340,7 +341,7 @@ public class AnaEkran {
         rezTablosu.getSelectionModel().selectedItemProperty().addListener((obs, eski, yeni) -> {
             if (yeni != null) {
                 txtOgr.setText(yeni.getOgrenciNo());
-                cmbEkipman.setValue(yeni.getEkipmanKodu());
+                cmbEkipman.setValue(yonetim.ekipmanBul(yeni.getEkipmanKodu()));
                 dpTarih.setValue(yeni.getTarih());
                 butonlariYenile.run();
                 for (ToggleButton btn : saatButonlari) {
@@ -548,14 +549,13 @@ public class AnaEkran {
         rezTablosu.refresh();
 
         if (cmbEkipman != null) {
-            String secili = cmbEkipman.getValue();
-            List<String> kodlar = new ArrayList<>();
-            for (Ekipman e : eListe) {
-                kodlar.add(e.getEkipmanKodu());
-            }
-            cmbEkipman.setItems(FXCollections.observableArrayList(kodlar));
-            if (secili != null && kodlar.contains(secili)) {
-                cmbEkipman.setValue(secili);
+            Ekipman secili = cmbEkipman.getValue();
+            cmbEkipman.setItems(FXCollections.observableArrayList(eListe));
+            if (secili != null) {
+                Ekipman guncel = yonetim.ekipmanBul(secili.getEkipmanKodu());
+                if (guncel != null) {
+                    cmbEkipman.setValue(guncel);
+                }
             }
         }
     }
