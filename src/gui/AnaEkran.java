@@ -137,6 +137,38 @@ public class AnaEkran {
         Button btnGuncelle = new Button("Güncelle");
         Button btnSil = new Button("Sil");
         btnSil.getStyleClass().add("btn-tehlike");
+        Button btnEkipTemizle = new Button("Temizle");
+        btnEkipTemizle.getStyleClass().add("btn-ikincil");
+
+        Runnable ekipFormTemizle = () -> {
+            ekipmanTablosu.getSelectionModel().clearSelection();
+            txtKod.clear();
+            txtAd.clear();
+            cmbKategori.setValue(LabYonetim.KATEGORILER[0]);
+        };
+        btnEkipTemizle.setOnAction(e -> ekipFormTemizle.run());
+
+        ekipmanTablosu.setRowFactory(tv -> {
+            TableRow<Ekipman> row = new TableRow<>();
+            row.setOnMouseClicked(event -> {
+                if (row.isEmpty()) {
+                    ekipFormTemizle.run();
+                } else if (event.getClickCount() == 1 && row.getItem() == ekipmanTablosu.getSelectionModel().getSelectedItem()) {
+                    if (Boolean.TRUE.equals(row.getProperties().get("wasSelected"))) {
+                        ekipFormTemizle.run();
+                        row.getProperties().put("wasSelected", false);
+                    } else {
+                        row.getProperties().put("wasSelected", true);
+                    }
+                }
+            });
+            row.selectedProperty().addListener((obs, oldSel, newSel) -> {
+                if (!newSel) {
+                    row.getProperties().put("wasSelected", false);
+                }
+            });
+            return row;
+        });
 
         btnEkle.setOnAction(e -> {
             String hata = yonetim.ekipmanEkle(txtKod.getText(), txtAd.getText(), cmbKategori.getValue(), null);
@@ -188,7 +220,7 @@ public class AnaEkran {
         );
         form.setAlignment(Pos.CENTER_LEFT);
 
-        HBox butonlar = new HBox(8, btnEkle, btnGuncelle, btnSil);
+        HBox butonlar = new HBox(8, btnEkle, btnGuncelle, btnSil, btnEkipTemizle);
         VBox kart = new VBox(12, form, butonlar);
         kart.getStyleClass().add("kart");
 
@@ -270,6 +302,42 @@ public class AnaEkran {
         Button btnGuncelle = new Button("Seçiliyi Güncelle");
         Button btnSil = new Button("Seçiliyi Sil");
         btnSil.getStyleClass().add("btn-tehlike");
+        Button btnRezTemizle = new Button("Temizle");
+        btnRezTemizle.getStyleClass().add("btn-ikincil");
+
+        Runnable rezFormTemizle = () -> {
+            rezTablosu.getSelectionModel().clearSelection();
+            txtOgr.clear();
+            cmbEkipman.setValue(null);
+            dpTarih.setValue(LocalDate.now());
+            saatButonlari.forEach(b -> {
+                b.setSelected(false);
+                b.setDisable(false);
+            });
+        };
+        btnRezTemizle.setOnAction(e -> rezFormTemizle.run());
+
+        rezTablosu.setRowFactory(tv -> {
+            TableRow<Rezervasyon> row = new TableRow<>();
+            row.setOnMouseClicked(event -> {
+                if (row.isEmpty()) {
+                    rezFormTemizle.run();
+                } else if (event.getClickCount() == 1 && row.getItem() == rezTablosu.getSelectionModel().getSelectedItem()) {
+                    if (Boolean.TRUE.equals(row.getProperties().get("wasSelected"))) {
+                        rezFormTemizle.run();
+                        row.getProperties().put("wasSelected", false);
+                    } else {
+                        row.getProperties().put("wasSelected", true);
+                    }
+                }
+            });
+            row.selectedProperty().addListener((obs, oldSel, newSel) -> {
+                if (!newSel) {
+                    row.getProperties().put("wasSelected", false);
+                }
+            });
+            return row;
+        });
         Button btnTarihSirala = new Button("Tarihe Göre Sırala");
         btnTarihSirala.getStyleClass().add("btn-ikincil");
         Button btnAdSirala = new Button("Ekipman Adına Göre Sırala");
@@ -364,7 +432,7 @@ public class AnaEkran {
 
         Region araBosluk = new Region();
         HBox.setHgrow(araBosluk, Priority.ALWAYS);
-        HBox butonlar = new HBox(8, btnEkle, btnGuncelle, btnSil, araBosluk, btnTarihSirala, btnAdSirala);
+        HBox butonlar = new HBox(8, btnEkle, btnGuncelle, btnSil, btnRezTemizle, araBosluk, btnTarihSirala, btnAdSirala);
 
         VBox kart = new VBox(12, ustForm, saatBaslik, saatKutusu, butonlar);
         kart.getStyleClass().add("kart");
