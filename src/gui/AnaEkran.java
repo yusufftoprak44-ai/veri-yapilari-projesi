@@ -478,6 +478,7 @@ public class AnaEkran {
                     bit
             );
             sonucTablo.setItems(FXCollections.observableArrayList(bulunan));
+            sonucTablo.refresh();
             bosDilimLabel.setText(bulunan.size() + " adet rezervasyon bulundu.");
         });
 

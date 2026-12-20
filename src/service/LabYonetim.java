@@ -230,35 +230,43 @@ public class LabYonetim {
 
     public List<Rezervasyon> filtrele(String ekipmanKodu, String ekipmanAdi, String kategori,
                                       String ogrenciNo, LocalDate gun, LocalTime bas, LocalTime bit) {
+        java.util.Locale tr = new java.util.Locale("tr", "TR");
         List<Rezervasyon> sonuc = new ArrayList<>();
         for (int i = 0; i < rezervasyonlar.boyut(); i++) {
             Rezervasyon r = rezervasyonlar.getir(i);
             Ekipman e = ekipmanBul(r.getEkipmanKodu());
             boolean uyuyor = true;
 
-            if (ekipmanKodu != null && !ekipmanKodu.isBlank()
-                    && !r.getEkipmanKodu().toLowerCase().contains(ekipmanKodu.trim().toLowerCase())) {
-                uyuyor = false;
+            if (ekipmanKodu != null && !ekipmanKodu.isBlank()) {
+                String aranan = ekipmanKodu.trim().toLowerCase(tr);
+                if (r.getEkipmanKodu() == null || !r.getEkipmanKodu().trim().toLowerCase(tr).contains(aranan)) {
+                    uyuyor = false;
+                }
             }
             if (ekipmanAdi != null && !ekipmanAdi.isBlank()) {
-                if (e == null || !e.getEkipmanAdi().toLowerCase().contains(ekipmanAdi.trim().toLowerCase())) {
+                String aranan = ekipmanAdi.trim().toLowerCase(tr);
+                if (e == null || e.getEkipmanAdi() == null || !e.getEkipmanAdi().trim().toLowerCase(tr).contains(aranan)) {
                     uyuyor = false;
                 }
             }
-            if (kategori != null && !kategori.isBlank() && !"Tümü".equals(kategori)) {
-                if (e == null || !e.getKategori().equalsIgnoreCase(kategori.trim())) {
+            if (kategori != null && !kategori.isBlank() && !"Tümü".equalsIgnoreCase(kategori.trim())) {
+                String aranan = kategori.trim().toLowerCase(tr);
+                if (e == null || e.getKategori() == null || !e.getKategori().trim().toLowerCase(tr).equals(aranan)) {
                     uyuyor = false;
                 }
             }
-            if (ogrenciNo != null && !ogrenciNo.isBlank()
-                    && !r.getOgrenciNo().toLowerCase().contains(ogrenciNo.trim().toLowerCase())) {
-                uyuyor = false;
+            if (ogrenciNo != null && !ogrenciNo.isBlank()) {
+                String aranan = ogrenciNo.trim().toLowerCase(tr);
+                if (r.getOgrenciNo() == null || !r.getOgrenciNo().trim().toLowerCase(tr).contains(aranan)) {
+                    uyuyor = false;
+                }
             }
-            if (gun != null && !r.getTarih().equals(gun)) {
+            if (gun != null && (r.getTarih() == null || !r.getTarih().equals(gun))) {
                 uyuyor = false;
             }
             if (bas != null && bit != null) {
-                if (!(bas.isBefore(r.getBitis()) && r.getBaslangic().isBefore(bit))) {
+                if (r.getBaslangic() == null || r.getBitis() == null
+                        || !(bas.isBefore(r.getBitis()) && r.getBaslangic().isBefore(bit))) {
                     uyuyor = false;
                 }
             }
